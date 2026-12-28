@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Woodshed — Guitar Practice Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Patrick+Hand&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Navigation Bar -->
+      <header class="topbar" id="topbar">
+        <button class="brand-btn" id="brandHomeBtn" type="button" aria-label="Go to Rhythm Lab">
+          <svg
+            class="pick-mascot"
+            viewBox="0 0 60 66"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M30 5 C46 5, 55 15, 52 31 C49 45, 36 58, 30 61 C24 58, 11 45, 8 31 C5 15, 14 5, 30 5 Z"
+              fill="#ff914d"
+              stroke="#22201d"
+              stroke-width="3"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M16 14 C21 10, 29 9, 34 11"
+              stroke="#fffdf8"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              opacity="0.7"
+            />
+            <circle cx="22" cy="27" r="2.8" fill="#22201d" />
+            <path
+              d="M35 27 C37 24, 41 24, 42 27"
+              stroke="#22201d"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            />
+            <path
+              d="M23 35 C27 40, 34 40, 37 35"
+              stroke="#22201d"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span class="brand-text">
+            <span class="brand-title">Woodshed</span>
+            <span class="brand-sub">practice studio</span>
+          </span>
+        </button>
+
+        <nav class="nav-tabs" aria-label="Studio sections">
+          <button class="nav-tab active" data-tab="rhythm" type="button">
+            Rhythm Lab
+          </button>
+          <button class="nav-tab" data-tab="backing" type="button">
+            Backing Track
+          </button>
+          <button class="nav-tab" data-tab="harmony" type="button">
+            Harmony Lab
+          </button>
+          <button class="nav-tab" data-tab="drills" type="button">
+            Practice Tools
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button
+            class="btn btn-preset hm-btn-sm"
+            id="copyLinkBtn"
+            type="button"
+            title="Copy direct YouTube deep-link to current tool & settings"
+          >
+            🔗 Copy Link
+          </button>
+          <button
+            class="btn btn-focus"
+            id="focusToggleBtn"
+            type="button"
+            title="Toggle YouTube Focus / Record Mode (Shortcut: F)"
+          >
+            🎬 Focus Mode
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Notebook Card -->
+      <main class="chassis">
+        <!-- Subtle watermark shown only in Focus Mode -->
+        <div class="focus-watermark" id="focusWatermark">
+          <span id="watermarkText">@SnapbackGuitar</span>
+          <button
+            class="watermark-exit"
+            id="focusExitBtn"
+            type="button"
+            title="Exit Focus Mode (F)"
+          >
+            Exit Focus (F)
+          </button>
+        </div>
+
+        <!-- ========== VIEW 1: RHYTHM LAB ========== -->
+        <section class="view active" id="view-rhythm" aria-label="Rhythm Lab">
+          <div class="view-head">
+            <div>
+              <h2>Rhythm Lab</h2>
+              <p class="view-desc">
+                Random phrasing licks separated by rests — break out of habitual patterns.
+              </p>
+            </div>
+            <div class="head-badges">
+              <span class="badge-pill" id="rhythmTempoBadge">100 BPM</span>
+              <span class="serial" id="serial">SN · 000000</span>
+            </div>
+          </div>
+
+          <!-- Stage (always visible even in Focus Mode) -->
+          <div class="stage-box">
+            <div class="grid-outer" id="gridOuter">
+              <span class="gap-badge" id="gapBadge">GAP — KEEP TIME</span>
+              <div class="grid-inner" id="gridInner">
+                <div class="playhead" id="playhead"></div>
+              </div>
+            </div>
+
+            <div class="transport">
+              <button class="btn btn-play" id="playBtn" type="button">▶ Play</button>
+              <button class="btn btn-stop" id="stopBtn" type="button" disabled>■ Stop</button>
+              <button class="btn btn-regen" id="regenBtn" type="button">⟲ Regenerate</button>
+              <button class="btn btn-soft hide-in-focus" id="toggleControlsBtn" type="button">
+                ⚙ Controls
+              </button>
+            </div>
+
+            <p class="hint hide-in-focus" id="hint">
+              Tap <b>Play</b> to hear it — orange bars are hits, yellow bars are accents, and the red marker tracks the beat.
+            </p>
+          </div>
+
+          <!-- Collapsible Controls Drawer -->
+          <div class="controls-drawer hide-in-focus" id="rhythmControlsDrawer">
+            <div class="preset-row">
+              <select class="preset-select" id="presetSelect" aria-label="Load preset">
+                <option value="">-- Select Preset --</option>
+              </select>
+              <button class="btn btn-preset" id="savePresetBtn" type="button">
+                💾 Save Preset
+              </button>
+            </div>
+
+            <div class="panel">
+              <p class="panel-label">Form</p>
+              <div class="controls-row">
+                <div class="control" style="min-width: 240px">
+                  <label>Difficulty</label>
+                  <div class="segmented" id="diffSeg">
+                    <button data-diff="beginner" type="button">Beginner</button>
+                    <button data-diff="intermediate" class="active" type="button">
+                      Intermediate
+                    </button>
+                    <button data-diff="advanced" type="button">Advanced</button>
+                  </div>
+                </div>
+                <div class="control">
+                  <label>Bars</label>
+                  <div class="stepper">
+                    <button id="barsMinus" type="button" aria-label="Decrease bars">−</button>
+                    <span class="val" id="barsVal">2</span>
+                    <button id="barsPlus" type="button" aria-label="Increase bars">+</button>
+                  </div>
+                </div>
+                <div class="control">
+                  <label>Beats / Bar</label>
+                  <div class="stepper">
+                    <button id="bpbMinus" type="button" aria-label="Decrease beats per bar">−</button>
+                    <span class="val" id="bpbVal">4</span>
+                    <button id="bpbPlus" type="button" aria-label="Increase beats per bar">+</button>
+                  </div>
+                </div>
+                <div class="control fader-wrap">
+                  <label>Tempo <span class="readout" id="bpmVal">100 BPM</span></label>
+                  <input type="range" id="bpmSlider" min="40" max="220" value="100" />
+                </div>
+                <div class="control" style="min-width: 260px">
+                  <label>Subdivision</label>
+                  <div class="segmented" id="resSeg">
+                    <button data-res="8th" type="button">8th</button>
+                    <button data-res="triplet" type="button">Triplet</button>
+                    <button data-res="16th" class="active" type="button">16th</button>
+                    <button data-res="mixed" type="button">Mixed</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <p class="panel-label">Feel &amp; Sound</p>
+              <div class="controls-row">
+                <div class="control fader-wrap">
+                  <label>Intensity <span class="readout" id="intVal">50</span></label>
+                  <input type="range" id="intSlider" min="0" max="100" value="50" />
+                </div>
+                <div class="control fader-wrap">
+                  <label>Complexity <span class="readout" id="cplxVal">30</span></label>
+                  <input type="range" id="cplxSlider" min="0" max="100" value="30" />
+                </div>
+                <div class="control" style="min-width: 245px">
+                  <label>Backing Sound</label>
+                  <div class="segmented" id="backingSeg">
+                    <button data-backing="click" class="active" type="button">Click</button>
+                    <button data-backing="groove" type="button">Groove</button>
+                    <button data-backing="backing" type="button">Backing Track</button>
+                  </div>
+                </div>
+                <div class="control" style="min-width: 185px">
+                  <label>Gap Click</label>
+                  <div class="segmented" id="gapSeg">
+                    <button data-gap="0" class="active" type="button">Off</button>
+                    <button data-gap="1" type="button">1 Bar</button>
+                    <button data-gap="2" type="button">2 Bars</button>
+                  </div>
+                </div>
+                <div class="control">
+                  <label>Metronome</label>
+                  <div class="toggle-wrap">
+                    <div
+                      class="rocker on"
+                      id="metroToggle"
+                      role="switch"
+                      aria-checked="true"
+                      tabindex="0"
+                    ></div>
+                    <span class="readout" id="metroLabel">On</span>
+                  </div>
+                </div>
+                <div class="control">
+                  <label>Anchor Beat 1</label>
+                  <div class="toggle-wrap">
+                    <div
+                      class="rocker on"
+                      id="anchorToggle"
+                      role="switch"
+                      aria-checked="true"
+                      tabindex="0"
+                    ></div>
+                    <span class="readout" id="anchorLabel">On</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 2: BACKING TRACK ========== -->
+        <section class="view" id="view-backing" aria-label="Backing Track Studio">
+          <div class="view-head">
+            <div>
+              <h2>Backing Track</h2>
+              <p class="view-desc">
+                Synthesized drum grooves + pre-selected chord cadences — zero external audio files.
+              </p>
+            </div>
+            <div class="head-badges">
+              <span class="badge-pill" id="btKeyBadge">Key: C</span>
+              <span class="badge-pill badge-alt" id="btBpmBadge">96 BPM</span>
+            </div>
+          </div>
+
+          <!-- Big YouTube-ready Chord Stage -->
+          <div class="stage-box">
+            <div class="chord-stage" id="btChordStage">
+              <div class="chord-now-wrap">
+                <div class="chord-roman" id="btRomanNow">I</div>
+                <div class="chord-now" id="btChordNow">C</div>
+                <div class="chord-sub" id="btGrooveNow">Rock 4/4 · Bar 1 of 4</div>
+              </div>
+
+              <div class="chord-next-wrap">
+                <div class="chord-next-label">Next</div>
+                <div class="chord-next" id="btChordNext">G</div>
+                <div class="beat-dots" id="btBeatDots">
+                  <span class="beat-dot"></span>
+                  <span class="beat-dot"></span>
+                  <span class="beat-dot"></span>
+                  <span class="beat-dot"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chord-strip" id="btChordStrip"></div>
+
+            <div class="transport">
+              <button class="btn btn-play" id="btPlayBtn" type="button">▶ Play Backing</button>
+              <button class="btn btn-stop" id="btStopBtn" type="button" disabled>■ Stop</button>
+              <button class="btn btn-regen" id="btNextChordBtn" type="button">Skip Bar →</button>
+            </div>
+            <p class="hint hide-in-focus" id="btHint">
+              Click any chord card above to jump to that bar — great for demonstrating a cadence on camera.
+            </p>
+          </div>
+
+          <div class="hide-in-focus">
+            <div class="panel">
+              <p class="panel-label">Cadence &amp; Groove</p>
+              <div class="controls-row">
+                <div class="control" style="min-width: 240px; flex: 1">
+                  <label>Pre-selected Cadence</label>
+                  <select class="preset-select" id="btCadenceSelect" style="width: 100%"></select>
+                </div>
+                <div class="control" style="min-width: 120px">
+                  <label>Key</label>
+                  <select class="preset-select" id="btKeySelect" style="min-width: 100px"></select>
+                </div>
+                <div class="control" style="min-width: 170px">
+                  <label>Drum Groove</label>
+                  <select class="preset-select" id="btGrooveSelect" style="min-width: 160px"></select>
+                </div>
+                <div class="control fader-wrap">
+                  <label>Tempo <span class="readout" id="btBpmVal">96 BPM</span></label>
+                  <input type="range" id="btBpmSlider" min="50" max="180" value="96" />
+                </div>
+                <div class="control" style="min-width: 130px">
+                  <label>Bars / Chord</label>
+                  <div class="segmented" id="btBarsPerChordSeg">
+                    <button data-bpc="1" class="active" type="button">1 Bar</button>
+                    <button data-bpc="2" type="button">2 Bars</button>
+                  </div>
+                </div>
+                <div class="control" style="min-width: 150px">
+                  <label>Count-In</label>
+                  <div class="segmented" id="btCountInSeg">
+                    <button data-ci="0" type="button">Off</button>
+                    <button data-ci="1" class="active" type="button">1 Bar</button>
+                    <button data-ci="2" type="button">2 Bars</button>
+                  </div>
+                </div>
+              </div>
+              <div
+                style="
+                  margin-top: 14px;
+                  padding-top: 12px;
+                  border-top: 1.5px dashed var(--paper-dot);
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 10px;
+                  align-items: flex-end;
+                "
+              >
+                <div class="control" style="flex: 1; min-width: 260px">
+                  <label>Custom Chords (type any progression)</label>
+                  <input
+                    type="text"
+                    id="btCustomInput"
+                    class="preset-select"
+                    placeholder="e.g. Am | F | C | G   or   Dm7 | G7 | Cmaj7 | A7"
+                    style="width: 100%; cursor: text"
+                    autocomplete="off"
+                  />
+                </div>
+                <button class="btn btn-workout" id="btCustomApplyBtn" type="button">
+                  Use Chords
+                </button>
+                <button class="btn btn-preset" id="btCustomSaveBtn" type="button">
+                  💾 Save
+                </button>
+              </div>
+              <p
+                id="btCustomStatus"
+                style="
+                  font-size: 13px;
+                  color: var(--muted);
+                  margin: 6px 0 0;
+                "
+              >
+                Supports: major, m, 7, maj7, m7, dim, aug, sus2, sus4, 5, 6, m6, add9, 9, m9, maj9 (separate with |, -, comma, or spaces).
+              </p>
+            </div>
+
+            <div class="panel">
+              <p class="panel-label">Mixer</p>
+              <div class="controls-row">
+                <div class="control fader-wrap">
+                  <label>Drums <span class="readout" id="btDrumVolVal">80%</span></label>
+                  <input type="range" id="btDrumVol" min="0" max="100" value="80" />
+                </div>
+                <div class="control fader-wrap">
+                  <label>Chords <span class="readout" id="btChordVolVal">60%</span></label>
+                  <input type="range" id="btChordVol" min="0" max="100" value="60" />
+                </div>
+                <div class="control fader-wrap">
+                  <label>Bass <span class="readout" id="btBassVolVal">70%</span></label>
+                  <input type="range" id="btBassVol" min="0" max="100" value="70" />
+                </div>
+                <div class="control fader-wrap">
+                  <label>Click <span class="readout" id="btClickVolVal">0%</span></label>
+                  <input type="range" id="btClickVol" min="0" max="100" value="0" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 3: PRACTICE TOOLS ========== -->
+        <section class="view" id="view-drills" aria-label="Practice Tools">
+          <div class="view-head">
+            <div>
+              <h2>Practice Tools</h2>
+              <p class="view-desc">
+                Pick a drill card to launch — built to scale as you add more exercises for your channel.
+              </p>
+            </div>
+            <div class="head-badges">
+              <span class="badge-pill" id="drillCountBadge">1 Drill</span>
+            </div>
+          </div>
+
+          <!-- Exercise Library Grid -->
+          <div class="drill-grid hide-in-focus" id="drillGrid"></div>
+
+          <!-- Unified Active Drill Player -->
+          <div class="panel workout-panel" id="drillPlayer" style="display: none">
+            <div class="drill-player-head">
+              <p class="panel-label" id="dpTitle">Drill</p>
+              <button class="btn btn-preset hide-in-focus" id="dpBackBtn" type="button">
+                ← All Drills
+              </button>
+            </div>
+            <p class="view-desc hide-in-focus" id="dpDesc" style="margin-bottom: 12px"></p>
+
+            <div class="workout-hero">
+              <div>
+                <div class="pair-display" id="dpHeroMain">1 — 2</div>
+                <div class="pair-sub" id="dpHeroSub">Index → Middle</div>
+                <div class="dp-live-strip">
+                  <div class="beat-dots dp-beat-dots" id="dpBeatDots">
+                    <span class="beat-dot"></span>
+                    <span class="beat-dot"></span>
+                    <span class="beat-dot"></span>
+                    <span class="beat-dot"></span>
+                  </div>
+                  <span class="dp-pick-pill" id="dpPickIndicator">↓ D</span>
+                  <span class="dp-feel-pill" id="dpFeelBadge">8TH</span>
+                </div>
+              </div>
+              <div class="workout-timer-box">
+                <div class="workout-sec" id="dpSecLeft">0:30</div>
+                <div class="workout-total" id="dpTotalLeft">STEP 1 / 12 · 6:00 LEFT</div>
+              </div>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="dpProgressFill"></div>
+            </div>
+
+            <div class="pair-pills" id="dpStepPills"></div>
+
+            <div class="workout-cues" id="dpCues"></div>
+
+            <div class="controls-row hide-in-focus" style="margin-bottom: 16px">
+              <div class="control fader-wrap">
+                <label>Tempo <span class="readout" id="dpBpmVal">90 BPM</span></label>
+                <input type="range" id="dpBpmSlider" min="50" max="170" value="90" />
+              </div>
+              <div class="control" style="min-width: 210px">
+                <label>Subdivision</label>
+                <div class="segmented" id="dpSubSeg">
+                  <button data-dpsub="8th" class="active" type="button">8th</button>
+                  <button data-dpsub="triplet" type="button">Triplet</button>
+                  <button data-dpsub="16th" type="button">16th</button>
+                </div>
+              </div>
+              <div class="control" style="min-width: 155px">
+                <label>Backing</label>
+                <div class="segmented" id="dpBackingSeg">
+                  <button data-dpbacking="groove" class="active" type="button">Groove</button>
+                  <button data-dpbacking="click" type="button">Click</button>
+                </div>
+              </div>
+              <div class="control" style="min-width: 150px">
+                <label>Auto-Ladder</label>
+                <div class="segmented" id="dpLadderSeg">
+                  <button data-dpladder="0" class="active" type="button">Off</button>
+                  <button data-dpladder="1" type="button">8→3→16</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="transport">
+              <button class="btn btn-workout" id="dpStartBtn" type="button">▶ Start Drill</button>
+              <button class="btn btn-stop" id="dpPauseBtn" type="button" disabled>❚❚ Pause</button>
+              <button class="btn btn-regen" id="dpNextBtn" type="button">Next →</button>
+              <button class="btn btn-preset" id="dpResetBtn" type="button">⟲ Reset</button>
+            </div>
+          </div>
+        </section>
+        <!-- ========== VIEW 4: HARMONY LAB ========== -->
+        <section class="view" id="view-harmony" aria-label="Harmony Lab">
+          <div class="view-head">
+            <div class="hm-head-left">
+              <h2>Harmony Lab</h2>
+              <div class="segmented hm-subtabs" id="hmSubTabs">
+                <button data-hview="map" class="active" type="button">Chord Map</button>
+                <button data-hview="circle" type="button">Circle of 5ths</button>
+                <button data-hview="fretboard" type="button">Fretboard</button>
+              </div>
+            </div>
+            <div class="head-badges">
+              <span class="badge-pill" id="hmKeyBadge">C Major</span>
+              <span class="badge-pill badge-alt" id="hmActiveChordBadge">I · C</span>
+              <button
+                class="btn btn-preset hm-drone-btn"
+                id="hmDroneBtn"
+                type="button"
+                title="Hold continuous tonic drone to hear chord & note gravity by ear"
+              >
+                ◎ Drone
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact Setup Bar (hidden in Focus Mode) -->
+          <div class="hm-toolbar hide-in-focus">
+            <div class="control" style="min-width: 96px">
+              <label>Key</label>
+              <select class="preset-select hm-select-sm" id="hmKeySelect"></select>
+            </div>
+            <div class="control" style="min-width: 250px">
+              <label>Scale</label>
+              <div class="segmented" id="hmScaleSeg">
+                <button data-hscale="major" class="active" type="button">Major</button>
+                <button data-hscale="minor" type="button">Minor</button>
+                <button data-hscale="dorian" type="button">Dorian</button>
+                <button data-hscale="mixolydian" type="button">Mixo</button>
+              </div>
+            </div>
+            <div class="control" style="min-width: 130px">
+              <label>Voicing</label>
+              <div class="segmented" id="hmExtSeg">
+                <button data-hext="triad" class="active" type="button">Triads</button>
+                <button data-hext="7th" type="button">7ths</button>
+              </div>
+            </div>
+            <div class="control" style="min-width: 120px">
+              <label>Borrowed</label>
+              <div class="segmented" id="hmSpicySeg">
+                <button data-hspicy="0" class="active" type="button">Diatonic</button>
+                <button data-hspicy="1" type="button">Spicy</button>
+              </div>
+            </div>
+            <div class="control fader-wrap" style="min-width: 135px">
+              <label>Loop <span class="readout" id="hmBpmVal">92 BPM</span></label>
+              <input type="range" id="hmBpmSlider" min="55" max="150" value="92" />
+            </div>
+          </div>
+
+          <!-- Shared Progression Loop Strip (drives real-time chord tones across all 3 views) -->
+          <div class="hm-prog-bar">
+            <div class="hm-prog-left">
+              <select class="preset-select hm-select-sm hide-in-focus" id="hmProgPreset">
+                <option value="pop">I – V – vi – IV</option>
+                <option value="classic">I – IV – V – I</option>
+                <option value="jazz">ii – V – I – vi</option>
+                <option value="axis">vi – IV – I – V</option>
+                <option value="mixo">I – bVII – IV – I</option>
+                <option value="plagal">I – IV – iv – I</option>
+                <option value="sec-dom">I – V/V – V – I</option>
+              </select>
+              <div class="hm-prog-pills" id="hmProgPills"></div>
+            </div>
+            <div class="hm-prog-actions">
+              <div class="beat-dots hm-beat-dots" id="hmBeatDots">
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+              </div>
+              <button class="btn btn-play hm-btn-sm" id="hmPlayBtn" type="button">▶ Play</button>
+              <button class="btn btn-stop hm-btn-sm" id="hmStopBtn" type="button" disabled>■</button>
+              <button class="btn btn-preset hm-btn-sm hide-in-focus" id="hmClearProgBtn" type="button" title="Clear progression">
+                Clear
+              </button>
+              <button class="btn btn-soft hm-btn-sm hide-in-focus" id="hmSendBackingBtn" type="button" title="Send this progression to Backing Track">
+                → Backing
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW A: CHORD MOVEMENT MAP -->
+          <div class="hm-subview active" id="hmViewMap">
+            <div class="hm-zones">
+              <div class="hm-zone hm-zone-tonic">
+                <div class="hm-zone-head">
+                  <span class="hm-zone-tag">Home</span>
+                  <span class="hm-zone-sub">Tonic</span>
+                </div>
+                <div class="hm-zone-cards" id="hmZoneTonic"></div>
+              </div>
+
+              <div class="hm-flow-arrow" aria-hidden="true">→</div>
+
+              <div class="hm-zone hm-zone-predom">
+                <div class="hm-zone-head">
+                  <span class="hm-zone-tag">Motion</span>
+                  <span class="hm-zone-sub">Predominant</span>
+                </div>
+                <div class="hm-zone-cards" id="hmZonePredom"></div>
+              </div>
+
+              <div class="hm-flow-arrow" aria-hidden="true">→</div>
+
+              <div class="hm-zone hm-zone-dom">
+                <div class="hm-zone-head">
+                  <span class="hm-zone-tag">Tension</span>
+                  <span class="hm-zone-sub">Dominant</span>
+                </div>
+                <div class="hm-zone-cards" id="hmZoneDom"></div>
+              </div>
+            </div>
+
+            <!-- Borrowed / Spicy Chords Row -->
+            <div class="hm-borrowed-wrap" id="hmBorrowedWrap" style="display: none">
+              <div class="hm-zone-head">
+                <span class="hm-zone-tag hm-tag-spicy">Borrowed &amp; Secondary</span>
+                <span class="hm-zone-sub">Outside Color</span>
+              </div>
+              <div class="hm-borrowed-cards" id="hmZoneBorrowed"></div>
+            </div>
+
+            <!-- Crisp Voice-Leading / Movement Strip -->
+            <div class="hm-move-strip" id="hmMoveStrip"></div>
+          </div>
+
+          <!-- SUB-VIEW B: CIRCLE OF FIFTHS -->
+          <div class="hm-subview" id="hmViewCircle">
+            <div class="hm-circle-layout">
+              <div class="hm-circle-stage" id="hmCircleStage"></div>
+              <div class="hm-circle-side">
+                <div class="hm-inspector-card">
+                  <div class="hm-insp-top">
+                    <span class="hm-insp-roman" id="hmCircRoman">I</span>
+                    <span class="hm-insp-func" id="hmCircFunc">Home</span>
+                  </div>
+                  <div class="hm-insp-name" id="hmCircName">C</div>
+                  <div class="hm-insp-notes" id="hmCircNotes"></div>
+                  <div class="hm-insp-actions">
+                    <button class="btn btn-workout hm-btn-sm" id="hmCircAddBtn" type="button">
+                      + Add to Loop
+                    </button>
+                    <button class="btn btn-preset hm-btn-sm hide-in-focus" id="hmCircSetKeyBtn" type="button">
+                      Set as Key
+                    </button>
+                  </div>
+                </div>
+
+                <div class="hm-circle-controls hide-in-focus">
+                  <label class="hm-check-pill">
+                    <input type="checkbox" id="hmCircArrowsToggle" checked />
+                    <span>Show 5ths Pull (iii → vi → ii → V → I)</span>
+                  </label>
+                </div>
+
+                <div class="hm-legend-compact">
+                  <span class="hm-leg-dot hm-leg-tonic"></span><span>Home (I · vi · iii)</span>
+                  <span class="hm-leg-dot hm-leg-predom"></span><span>Motion (IV · ii)</span>
+                  <span class="hm-leg-dot hm-leg-dom"></span><span>Tension (V)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW C: FRETBOARD & MELODY BRIDGE -->
+          <div class="hm-subview" id="hmViewFretboard">
+            <div class="hm-fb-bar">
+              <div class="hm-fb-controls hide-in-focus">
+                <div class="segmented" id="hmFbLabelSeg">
+                  <button data-fblabel="notes" class="active" type="button">Notes</button>
+                  <button data-fblabel="degrees" type="button">Degrees</button>
+                </div>
+                <div class="segmented" id="hmFbScaleSeg">
+                  <button data-fbmode="full" class="active" type="button">Full Scale</button>
+                  <button data-fbmode="pent" type="button">Pentatonic</button>
+                </div>
+                <div class="segmented" id="hmFbBoxSeg" title="Spotlight a single fret box">
+                  <button data-fbbox="all" class="active" type="button">0–12</button>
+                  <button data-fbbox="0-4" type="button">0–4</button>
+                  <button data-fbbox="4-8" type="button">4–8</button>
+                  <button data-fbbox="7-11" type="button">7–11</button>
+                  <button data-fbbox="9-12" type="button">9–12</button>
+                </div>
+              </div>
+              <div class="hm-fb-legend">
+                <span class="hm-dot-key hm-dot-root">R</span><span>Chord Root</span>
+                <span class="hm-dot-key hm-dot-ct">3</span><span>Chord Tone</span>
+                <span class="hm-dot-key hm-dot-scale">2</span><span>Scale Color</span>
+              </div>
+            </div>
+
+            <!-- Interactive Scale Degree Ribbon -->
+            <div class="hm-scale-ribbon" id="hmScaleRibbon"></div>
+
+            <!-- Interactive 0–12 Guitar Fretboard -->
+            <div class="hm-fretboard-outer">
+              <div class="hm-fretboard" id="hmFretboard"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="js/audio.js"></script>
+    <script src="js/rhythm-lab.js"></script>
+    <script src="js/backing.js"></script>
+    <script src="js/harmony.js"></script>
+    <script src="js/drills.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
