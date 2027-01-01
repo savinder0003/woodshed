@@ -500,6 +500,116 @@
               <button class="btn btn-preset" id="dpResetBtn" type="button">⟲ Reset</button>
             </div>
           </div>
+
+          <!-- 5-Note Pentatonic Phrasing Trainer -->
+          <div class="panel workout-panel penta-panel" id="pentaPlayer" style="display: none">
+            <div class="drill-player-head">
+              <div class="penta-head-left">
+                <p class="panel-label" id="ppTitle" style="margin: 0">5-Note Pentatonic Phrasing Trainer</p>
+                <div class="segmented" id="ppModeSeg">
+                  <button data-ppmode="guided" class="active" type="button">🎓 Guided (4 Steps)</button>
+                  <button data-ppmode="test" type="button">⚡ 10s Switch Test</button>
+                </div>
+              </div>
+              <button class="btn btn-preset hide-in-focus" id="ppBackBtn" type="button">
+                ← All Drills
+              </button>
+            </div>
+
+            <!-- Setup Bar: Key, Scale, Chord Progression, BPM, Labels -->
+            <div class="hm-toolbar hide-in-focus" style="margin-top: 10px">
+              <div class="control" style="min-width: 82px">
+                <label>Key</label>
+                <select class="preset-select hm-select-sm" id="ppKeySelect"></select>
+              </div>
+              <div class="control" style="min-width: 195px">
+                <label>Pentatonic</label>
+                <div class="segmented" id="ppScaleSeg">
+                  <button data-ppscale="major" class="active" type="button">Major Penta</button>
+                  <button data-ppscale="minor" type="button">Minor Penta</button>
+                </div>
+              </div>
+              <div class="control" style="min-width: 215px">
+                <label>Chord Progression</label>
+                <select class="preset-select" id="ppProgSelect"></select>
+              </div>
+              <div class="control fader-wrap" style="min-width: 130px">
+                <label>Tempo <span class="readout" id="ppBpmVal">88 BPM</span></label>
+                <input type="range" id="ppBpmSlider" min="60" max="140" value="88" />
+              </div>
+              <div class="control" style="min-width: 130px">
+                <label>Labels</label>
+                <div class="segmented" id="ppLabelSeg">
+                  <button data-pplabel="notes" class="active" type="button">Notes</button>
+                  <button data-pplabel="degrees" type="button">1–6</button>
+                </div>
+              </div>
+              <div class="control" id="ppSwitchPaceWrap" style="min-width: 155px; display: none">
+                <label>Test Switch</label>
+                <div class="segmented" id="ppPaceSeg">
+                  <button data-pppace="4" class="active" type="button">~10s (4 Bars)</button>
+                  <button data-pppace="2" type="button">~5s (2 Bars)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1-At-A-Time Fretboard Box Location Selector -->
+            <div class="penta-loc-bar">
+              <span class="penta-loc-label">Box Location (1 at a time):</span>
+              <div class="segmented penta-loc-seg" id="ppLocSeg"></div>
+              <span class="penta-loc-hint" id="ppLocHint"></span>
+            </div>
+
+            <!-- Live Technique Callout + Countdown Hero -->
+            <div class="workout-hero penta-hero">
+              <div class="penta-hero-left">
+                <div class="penta-tech-row">
+                  <span class="penta-tech-badge" id="ppTechBadge">STEP 1 / 4</span>
+                  <span class="penta-next-alert" id="ppNextAlert" style="display: none"></span>
+                </div>
+                <div class="pair-display penta-tech-title" id="ppTechTitle">↗ Slides Only</div>
+                <div class="pair-sub" id="ppTechCue">
+                  Slide cleanly between adjacent frets on each string — let every note glide.
+                </div>
+              </div>
+              <div class="workout-timer-box">
+                <div class="workout-sec" id="ppTimerMain">8 BARS</div>
+                <div class="workout-total" id="ppTimerSub">~22s · LOOP 1 / 2</div>
+              </div>
+            </div>
+
+            <!-- Live Chord Progression Strip + Beat Dots -->
+            <div class="penta-chord-strip">
+              <div class="penta-chords" id="ppChordPills"></div>
+              <div class="beat-dots dp-beat-dots" id="ppBeatDots">
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+              </div>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="ppProgressFill"></div>
+            </div>
+
+            <!-- Clean 0-17 Interactive Fretboard (Only 5 Notes + Technique Arrows) -->
+            <div class="hm-fretboard-outer penta-fb-outer">
+              <div class="hm-fretboard" id="ppFretboard"></div>
+            </div>
+
+            <!-- Guided Mode 4-Step Pills -->
+            <div class="pair-pills" id="ppStepPills"></div>
+
+            <!-- Transport Controls -->
+            <div class="transport">
+              <button class="btn btn-workout" id="ppStartBtn" type="button">▶ Start Jam</button>
+              <button class="btn btn-stop" id="ppPauseBtn" type="button" disabled>❚❚ Pause</button>
+              <button class="btn btn-regen" id="ppNextBtn" type="button">Next Technique →</button>
+              <button class="btn btn-soft" id="ppTestJumpBtn" type="button">⚡ Switch to 10s Test</button>
+              <button class="btn btn-preset" id="ppResetBtn" type="button">⟲ Reset</button>
+            </div>
+          </div>
         </section>
         <!-- ========== VIEW 4: HARMONY LAB ========== -->
         <section class="view" id="view-harmony" aria-label="Harmony Lab">
@@ -689,11 +799,17 @@
                   <button data-fbmode="pent" type="button">Pentatonic</button>
                 </div>
                 <div class="segmented" id="hmFbBoxSeg" title="Spotlight a single fret box">
-                  <button data-fbbox="all" class="active" type="button">0–12</button>
+                  <button data-fbbox="all" class="active" type="button">0–17</button>
                   <button data-fbbox="0-4" type="button">0–4</button>
                   <button data-fbbox="4-8" type="button">4–8</button>
                   <button data-fbbox="7-11" type="button">7–11</button>
-                  <button data-fbbox="9-12" type="button">9–12</button>
+                  <button data-fbbox="9-15" type="button">9–15</button>
+                </div>
+                <div class="segmented" id="hmFbSpotSeg" title="2-String Copy-Paste Fretboard Spotlight">
+                  <button data-fbspot="all" class="active" type="button">All</button>
+                  <button data-fbspot="1string" type="button">1-String</button>
+                  <button data-fbspot="2string" type="button">2-String Box</button>
+                  <button data-fbspot="diagonal" type="button">Diagonal 3-Oct</button>
                 </div>
               </div>
               <div class="hm-fb-legend">
@@ -703,10 +819,22 @@
               </div>
             </div>
 
+            <!-- 2-String Copy-Paste Zone Selector (visible when 2-String Box spotlight is active) -->
+            <div class="hm-fb-bar" id="hmTwoStrBar" style="display: none; margin-top: -4px;">
+              <div class="segmented" id="hmTwoStrSeg">
+                <button data-pair="ad" class="active" type="button">A + D</button>
+                <button data-pair="ea" type="button">E + A</button>
+                <button data-pair="dg" type="button">D + G</button>
+                <button data-pair="gb" type="button">G + B (+1!)</button>
+                <button data-pair="be" type="button">B + e</button>
+              </div>
+              <span class="badge-pill badge-alt" id="hmTwoStrHint">1-2-3 + 4-5-6 Copy-Paste Box</span>
+            </div>
+
             <!-- Interactive Scale Degree Ribbon -->
             <div class="hm-scale-ribbon" id="hmScaleRibbon"></div>
 
-            <!-- Interactive 0–12 Guitar Fretboard -->
+            <!-- Interactive 0–17 Guitar Fretboard -->
             <div class="hm-fretboard-outer">
               <div class="hm-fretboard" id="hmFretboard"></div>
             </div>

@@ -140,7 +140,9 @@ window.Woodshed = window.Woodshed || {};
     showCofArrows: true,
     fbLabelMode: "notes", // 'notes' | 'degrees'
     fbScaleMode: "full", // 'full' | 'pent'
-    fbBox: "all", // 'all' | '0-4' | '4-8' | '7-11' | '9-12'
+    fbBox: "all", // 'all' | '0-4' | '4-8' | '7-11' | '9-15'
+    fbSpotlight: "all", // 'all' | '1string' | '2string' | 'diagonal'
+    fbTwoStrPair: "ad", // 'ea' | 'ad' | 'dg' | 'gb' | 'be'
     bpm: 92,
     activeChord: null,
     prevChord: null,
@@ -634,19 +636,71 @@ window.Woodshed = window.Woodshed || {};
       ribbon.appendChild(btn);
     });
 
-    // 2. Interactive SVG Guitar Fretboard (Frets 0..12)
+    // 2. Interactive SVG Guitar Fretboard (Frets 0..17)
     const container = document.getElementById("hmFretboard");
     const ns = "http://www.w3.org/2000/svg";
-    const W_SVG = 860;
-    const H_SVG = 220;
+    const W_SVG = 1040;
+    const H_SVG = 228;
     const padL = 44;
     const padR = 18;
-    const padT = 22;
-    const padB = 28;
-    const numFrets = 12;
+    const padT = 24;
+    const padB = 30;
+    const numFrets = 17;
     const nutX = padL + 36;
     const fretW = (W_SVG - nutX - padR) / numFrets;
     const strGap = (H_SVG - padT - padB) / (STRINGS.length - 1);
+
+    // Dynamic 2-string box calculator for any key (STRINGS: 0=e, 1=B, 2=G, 3=D, 4=A, 5=E)
+    function rootFretOnString(sIdx, rootPc, minFret) {
+      let f = (rootPc - (STRINGS[sIdx].midi % 12) + 12) % 12;
+      if (f < minFret) f += 12;
+      return f;
+    }
+    function buildTwoStrBox(pairId, lowS, highS, bShift, preferHigh) {
+      let rf = rootFretOnString(lowS, key.pc, 1);
+      if (preferHigh && rf <= 1 && rf + 12 + 4 + bShift <= numFrets) rf += 12;
+      if (rf + 4 + bShift > numFrets && rf >= 12) rf -= 12;
+      return {
+        id: pairId,
+        lowS,
+        highS,
+        rootFret: rf,
+        bShift,
+        lowMin: rf,
+        lowMax: Math.min(numFrets, rf + 4),
+        highMin: rf + bShift,
+        highMax: Math.min(numFrets, rf + 4 + bShift),
+      };
+    }
+    const TWO_STR_BOXES = {
+      ea: buildTwoStrBox("ea", 5, 4, 0, false),
+      ad: buildTwoStrBox("ad", 4, 3, 0, false),
+      dg: buildTwoStrBox("dg", 3, 2, 0, false),
+      gb: buildTwoStrBox("gb", 2, 1, 1, false),
+      be: buildTwoStrBox("be", 1, 0, 0, true),
+    };
+    const activeTwoStr = TWO_STR_BOXES[state.fbTwoStrPair] || TWO_STR_BOXES.ad;
+    const diagBoxes = [TWO_STR_BOXES.ea, TWO_STR_BOXES.dg, TWO_STR_BOXES.be];
+    const aStringRoot = rootFretOnString(4, key.pc, 1);
+
+    // Sync 2-string selector bar visibility & hint text
+    const twoStrBar = document.getElementById("hmTwoStrBar");
+    const twoStrHint = document.getElementById("hmTwoStrHint");
+    if (twoStrBar) {
+      twoStrBar.style.display = state.fbSpotlight === "2string" ? "flex" : "none";
+    }
+    if (twoStrHint && state.fbSpotlight === "2string") {
+      const b = activeTwoStr;
+      const lowName = STRINGS[b.lowS].name;
+      const highName = STRINGS[b.highS].name;
+      const lf = `${b.lowMin}–${b.lowMin + 2}–${b.lowMax}`;
+      const hf = `${b.highMin}–${b.highMin + 2}–${b.highMax}`;
+      if (b.bShift) {
+        twoStrHint.textContent = `⚠️ B-String +1 Shift! ${lowName}: ${lf} → ${highName}: ${hf} (7th at ${lowName} fret ${Math.max(0, b.rootFret - 1)})`;
+      } else {
+        twoStrHint.textContent = `${key.label} · ${lowName}+${highName}: ${lf} / ${hf} · 7th = 1 fret behind root (${lowName} fret ${Math.max(0, b.rootFret - 1)})`;
+      }
+    }
 
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 " + W_SVG + " " + H_SVG);
@@ -664,10 +718,10 @@ window.Woodshed = window.Woodshed || {};
     board.setAttribute("stroke-width", "1.8");
     svg.appendChild(board);
 
-    // Optional Box Spotlight shading
+    // Optional Box Spotlight shading (when fbSpotlight === 'all')
     let boxMin = 0;
     let boxMax = numFrets;
-    if (state.fbBox !== "all") {
+    if (state.fbSpotlight === "all" && state.fbBox !== "all") {
       const parts = state.fbBox.split("-").map((n) => parseInt(n, 10));
       boxMin = parts[0];
       boxMax = parts[1];
@@ -686,8 +740,80 @@ window.Woodshed = window.Woodshed || {};
       svg.appendChild(spot);
     }
 
-    // Fret inlay dots (3, 5, 7, 9, 12)
-    [3, 5, 7, 9, 12].forEach((f) => {
+    // Helper to draw a crisp 2-string rectangle (with B-string +1 visual indicator)
+    function drawTwoStrRect(b, showBadge) {
+      const yTop = padT + b.highS * strGap - 15;
+      const yBot = padT + b.lowS * strGap + 15;
+      const xLeft = nutX + (Math.min(b.lowMin, b.highMin) - 1) * fretW + 3;
+      const xRight = nutX + Math.max(b.lowMax, b.highMax) * fretW - 3;
+      const r = document.createElementNS(ns, "rect");
+      r.setAttribute("x", xLeft);
+      r.setAttribute("y", yTop);
+      r.setAttribute("width", Math.max(24, xRight - xLeft));
+      r.setAttribute("height", yBot - yTop);
+      r.setAttribute("rx", "9");
+      r.setAttribute("fill", "rgba(232, 104, 90, 0.14)");
+      r.setAttribute("stroke", "#e8685a");
+      r.setAttribute("stroke-width", "2.6");
+      svg.appendChild(r);
+
+      if (showBadge && b.bShift) {
+        const bx = nutX + (b.highMin - 0.5) * fretW;
+        const by = yTop - 5;
+        const tag = document.createElementNS(ns, "text");
+        tag.setAttribute("x", bx + 26);
+        tag.setAttribute("y", by);
+        tag.setAttribute("text-anchor", "middle");
+        tag.setAttribute("font-family", "Space Mono, monospace");
+        tag.setAttribute("font-size", "10");
+        tag.setAttribute("font-weight", "700");
+        tag.setAttribute("fill", "#d64538");
+        tag.textContent = "B +1 FRET →";
+        svg.appendChild(tag);
+      }
+    }
+
+    if (state.fbSpotlight === "1string") {
+      const yA = padT + 4 * strGap;
+      const x0 = nutX + (aStringRoot - 1) * fretW + 2;
+      const x1 = nutX + Math.min(numFrets, aStringRoot + 12) * fretW - 2;
+      const strip = document.createElementNS(ns, "rect");
+      strip.setAttribute("x", x0);
+      strip.setAttribute("y", yA - 16);
+      strip.setAttribute("width", Math.max(40, x1 - x0));
+      strip.setAttribute("height", 32);
+      strip.setAttribute("rx", "10");
+      strip.setAttribute("fill", "rgba(255, 216, 89, 0.30)");
+      strip.setAttribute("stroke", "#e8722c");
+      strip.setAttribute("stroke-width", "2.2");
+      strip.setAttribute("stroke-dasharray", "6 4");
+      svg.appendChild(strip);
+    } else if (state.fbSpotlight === "2string") {
+      drawTwoStrRect(activeTwoStr, true);
+    } else if (state.fbSpotlight === "diagonal") {
+      diagBoxes.forEach((b) => drawTwoStrRect(b, false));
+      // Diagonal connector lines between octaves
+      for (let i = 0; i < diagBoxes.length - 1; i++) {
+        const a = diagBoxes[i];
+        const b = diagBoxes[i + 1];
+        const x1 = nutX + (a.highMax - 0.5) * fretW;
+        const y1 = padT + a.highS * strGap;
+        const x2 = nutX + (b.lowMin - 0.5) * fretW;
+        const y2 = padT + b.lowS * strGap;
+        const conn = document.createElementNS(ns, "line");
+        conn.setAttribute("x1", x1);
+        conn.setAttribute("y1", y1);
+        conn.setAttribute("x2", x2);
+        conn.setAttribute("y2", y2);
+        conn.setAttribute("stroke", "#e8685a");
+        conn.setAttribute("stroke-width", "2.2");
+        conn.setAttribute("stroke-dasharray", "5 4");
+        svg.appendChild(conn);
+      }
+    }
+
+    // Fret inlay dots (3, 5, 7, 9, 12, 15, 17)
+    [3, 5, 7, 9, 12, 15, 17].forEach((f) => {
       const fx = nutX + (f - 0.5) * fretW;
       const midY = padT + ((STRINGS.length - 1) * strGap) / 2;
       const ys = f === 12 ? [midY - strGap, midY + strGap] : [midY];
@@ -695,7 +821,7 @@ window.Woodshed = window.Woodshed || {};
         const c = document.createElementNS(ns, "circle");
         c.setAttribute("cx", fx);
         c.setAttribute("cy", y);
-        c.setAttribute("r", "5");
+        c.setAttribute("r", "4.5");
         c.setAttribute("fill", "#dfd3bc");
         svg.appendChild(c);
       });
@@ -721,8 +847,8 @@ window.Woodshed = window.Woodshed || {};
         lbl.setAttribute("text-anchor", "middle");
         lbl.setAttribute("font-family", "Space Mono, monospace");
         lbl.setAttribute("font-size", "10");
-        lbl.setAttribute("font-weight", [3, 5, 7, 9, 12].includes(f) ? "700" : "400");
-        lbl.setAttribute("fill", [3, 5, 7, 9, 12].includes(f) ? "#22201d" : "#766e61");
+        lbl.setAttribute("font-weight", [3, 5, 7, 9, 12, 15, 17].includes(f) ? "700" : "400");
+        lbl.setAttribute("fill", [3, 5, 7, 9, 12, 15, 17].includes(f) ? "#22201d" : "#766e61");
         lbl.textContent = String(f);
         svg.appendChild(lbl);
       }
@@ -766,10 +892,26 @@ window.Woodshed = window.Woodshed || {};
         if (!isCT && !inScale) continue;
 
         const x = f === 0 ? nutX - 20 : nutX + (f - 0.5) * fretW;
-        const inBox = state.fbBox === "all" || (f >= boxMin && f <= boxMax);
+        let inSpot = true;
+        if (state.fbSpotlight === "1string") {
+          inSpot = sIdx === 4 && f >= aStringRoot && f <= aStringRoot + 12;
+        } else if (state.fbSpotlight === "2string") {
+          const b = activeTwoStr;
+          const inLow = sIdx === b.lowS && ((f >= b.lowMin && f <= b.lowMax) || f === b.rootFret - 1);
+          const inHigh = sIdx === b.highS && f >= b.highMin && f <= b.highMax;
+          inSpot = inLow || inHigh;
+        } else if (state.fbSpotlight === "diagonal") {
+          inSpot = diagBoxes.some(
+            (b) =>
+              (sIdx === b.lowS && f >= b.lowMin && f <= b.lowMax) ||
+              (sIdx === b.highS && f >= b.highMin && f <= b.highMax)
+          );
+        } else {
+          inSpot = state.fbBox === "all" || (f >= boxMin && f <= boxMax);
+        }
         const g = document.createElementNS(ns, "g");
         g.setAttribute("class", "fb-note-group");
-        if (!inBox) g.setAttribute("opacity", "0.18");
+        if (!inSpot) g.setAttribute("opacity", "0.14");
 
         const circle = document.createElementNS(ns, "circle");
         circle.setAttribute("cx", x);
@@ -814,6 +956,15 @@ window.Woodshed = window.Woodshed || {};
 
     container.innerHTML = "";
     container.appendChild(svg);
+
+    // Auto-center active 2-string box on narrow mobile screens
+    const outer = container.parentElement;
+    if (outer && state.fbSpotlight === "2string" && outer.scrollWidth > outer.clientWidth + 10) {
+      const b = activeTwoStr;
+      const cxRatio = (nutX + ((b.lowMin + b.highMax) / 2 - 0.5) * fretW) / W_SVG;
+      const targetScroll = Math.max(0, cxRatio * outer.scrollWidth - outer.clientWidth / 2);
+      outer.scrollTo({ left: targetScroll, behavior: "smooth" });
+    }
   }
 
   function renderAll() {
@@ -1056,6 +1207,30 @@ window.Woodshed = window.Woodshed || {};
       b.addEventListener("click", () => {
         state.fbBox = b.dataset.fbbox;
         document.querySelectorAll("#hmFbBoxSeg button").forEach((x) => x.classList.toggle("active", x === b));
+        if (state.fbBox !== "all" && state.fbSpotlight !== "all") {
+          state.fbSpotlight = "all";
+          document.querySelectorAll("#hmFbSpotSeg button").forEach((x) => x.classList.toggle("active", x.dataset.fbspot === "all"));
+        }
+        renderFretboard();
+      });
+    });
+    document.querySelectorAll("#hmFbSpotSeg button").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.fbSpotlight = b.dataset.fbspot;
+        document.querySelectorAll("#hmFbSpotSeg button").forEach((x) => x.classList.toggle("active", x === b));
+        if (state.fbSpotlight !== "all" && state.fbBox !== "all") {
+          state.fbBox = "all";
+          document.querySelectorAll("#hmFbBoxSeg button").forEach((x) => x.classList.toggle("active", x.dataset.fbbox === "all"));
+        }
+        renderFretboard();
+      });
+    });
+    document.querySelectorAll("#hmTwoStrSeg button").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.fbTwoStrPair = b.dataset.twostr;
+        state.fbSpotlight = "2string";
+        document.querySelectorAll("#hmTwoStrSeg button").forEach((x) => x.classList.toggle("active", x === b));
+        document.querySelectorAll("#hmFbSpotSeg button").forEach((x) => x.classList.toggle("active", x.dataset.fbspot === "2string"));
         renderFretboard();
       });
     });
@@ -1093,12 +1268,24 @@ window.Woodshed = window.Woodshed || {};
     }
 
     const box = params.get("box");
-    if (box && ["all", "0-4", "4-8", "7-11", "9-12"].includes(box)) {
-      state.fbBox = box;
-      document.querySelectorAll("#hmFbBoxSeg button").forEach((x) => x.classList.toggle("active", x.dataset.fbbox === box));
+    if (box && ["all", "0-4", "4-8", "7-11", "9-12", "9-15"].includes(box)) {
+      state.fbBox = box === "9-12" ? "9-15" : box;
+      document.querySelectorAll("#hmFbBoxSeg button").forEach((x) => x.classList.toggle("active", x.dataset.fbbox === state.fbBox));
     }
 
-    const label = params.get("label");
+    const spotlight = params.get("spotlight");
+    if (spotlight && ["all", "1string", "2string", "diagonal"].includes(spotlight)) {
+      state.fbSpotlight = spotlight;
+      document.querySelectorAll("#hmFbSpotSeg button").forEach((x) => x.classList.toggle("active", x.dataset.fbspot === spotlight));
+    }
+
+    const pair = params.get("pair");
+    if (pair && ["ea", "ad", "dg", "gb", "be"].includes(pair)) {
+      state.fbTwoStrPair = pair;
+      document.querySelectorAll("#hmTwoStrSeg button").forEach((x) => x.classList.toggle("active", x.dataset.twostr === pair));
+    }
+
+    const label = params.get("label") || params.get("labels");
     if (label === "notes" || label === "degrees") {
       state.fbLabelMode = label;
       document.querySelectorAll("#hmFbLabelSeg button").forEach((x) => x.classList.toggle("active", x.dataset.fblabel === label));
@@ -1136,6 +1323,8 @@ window.Woodshed = window.Woodshed || {};
     if (state.showSpicy) p.set("spicy", "1");
     if (state.subView === "fretboard") {
       if (state.fbBox !== "all") p.set("box", state.fbBox);
+      if (state.fbSpotlight !== "all") p.set("spotlight", state.fbSpotlight);
+      if (state.fbSpotlight === "2string" && state.fbTwoStrPair !== "ad") p.set("pair", state.fbTwoStrPair);
       if (state.fbLabelMode !== "notes") p.set("label", state.fbLabelMode);
       if (state.fbScaleMode !== "full") p.set("mode", state.fbScaleMode);
     }
